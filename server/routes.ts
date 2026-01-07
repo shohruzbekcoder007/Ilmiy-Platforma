@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupSimpleAuth, registerSimpleAuthRoutes, isAdmin, isLoggedIn } from "./simple-auth";
 import { storage } from "./storage";
-import { insertArticleSchema, insertReviewSchema } from "@shared/schema";
+import { insertArticleSchema, insertReviewSchema, insertCollectionSchema } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -131,6 +131,102 @@ export async function registerRoutes(
       res.json(article);
     } catch (error) {
       res.status(500).json({ message: "Statusni yangilashda xatolik" });
+    }
+  });
+
+  // Collections - Public routes
+  app.get("/api/collections", async (req, res) => {
+    try {
+      const { status } = req.query;
+      const collections = await storage.getCollections(status as string || "published");
+      res.json(collections);
+    } catch (error) {
+      res.status(500).json({ message: "To'plamlarni olishda xatolik" });
+    }
+  });
+
+  app.get("/api/collections/all", isAdmin, async (_req, res) => {
+    try {
+      const collections = await storage.getCollections();
+      res.json(collections);
+    } catch (error) {
+      res.status(500).json({ message: "To'plamlarni olishda xatolik" });
+    }
+  });
+
+  app.get("/api/collections/:id", async (req, res) => {
+    try {
+      const collection = await storage.getCollection(req.params.id);
+      if (!collection) {
+        return res.status(404).json({ message: "To'plam topilmadi" });
+      }
+      res.json(collection);
+    } catch (error) {
+      res.status(500).json({ message: "To'plamni olishda xatolik" });
+    }
+  });
+
+  // Collections - Admin routes
+  app.post("/api/collections", isAdmin, async (req, res) => {
+    try {
+      const collection = await storage.createCollection(req.body);
+      res.status(201).json(collection);
+    } catch (error) {
+      console.error("Error creating collection:", error);
+      res.status(500).json({ message: "To'plam yaratishda xatolik" });
+    }
+  });
+
+  app.patch("/api/collections/:id", isAdmin, async (req, res) => {
+    try {
+      const collection = await storage.updateCollection(req.params.id, req.body);
+      if (!collection) {
+        return res.status(404).json({ message: "To'plam topilmadi" });
+      }
+      res.json(collection);
+    } catch (error) {
+      res.status(500).json({ message: "To'plamni yangilashda xatolik" });
+    }
+  });
+
+  app.delete("/api/collections/:id", isAdmin, async (req, res) => {
+    try {
+      await storage.deleteCollection(req.params.id);
+      res.json({ message: "To'plam o'chirildi" });
+    } catch (error) {
+      res.status(500).json({ message: "To'plamni o'chirishda xatolik" });
+    }
+  });
+
+  app.post("/api/collections/:id/publish", isAdmin, async (req, res) => {
+    try {
+      const collection = await storage.publishCollection(req.params.id);
+      if (!collection) {
+        return res.status(404).json({ message: "To'plam topilmadi" });
+      }
+      res.json(collection);
+    } catch (error) {
+      res.status(500).json({ message: "To'plamni nashr qilishda xatolik" });
+    }
+  });
+
+  // Collection articles management
+  app.post("/api/collections/:id/articles", isAdmin, async (req, res) => {
+    try {
+      const { articleId, position } = req.body;
+      await storage.addArticleToCollection(req.params.id, articleId, position);
+      res.json({ message: "Maqola to'plamga qo'shildi" });
+    } catch (error) {
+      res.status(500).json({ message: "Maqolani qo'shishda xatolik" });
+    }
+  });
+
+  app.delete("/api/collections/:id/articles/:articleId", isAdmin, async (req, res) => {
+    try {
+      await storage.removeArticleFromCollection(req.params.id, req.params.articleId);
+      res.json({ message: "Maqola to'plamdan olib tashlandi" });
+    } catch (error) {
+      res.status(500).json({ message: "Maqolani olib tashlashda xatolik" });
     }
   });
 
