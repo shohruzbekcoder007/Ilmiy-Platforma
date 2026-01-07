@@ -76,33 +76,6 @@ export default function SubmitPage() {
     queryKey: ["/api/categories"],
   });
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">Yuklanmoqda...</div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="container py-16 px-4 max-w-lg mx-auto text-center">
-        <Card>
-          <CardContent className="py-12">
-            <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Tizimga kiring</h2>
-            <p className="text-muted-foreground mb-6">
-              Maqola yuklash uchun ro'yxatdan o'ting yoki tizimga kiring
-            </p>
-            <Button onClick={() => navigate("/auth")} data-testid="button-login-to-submit">
-              Kirish / Ro'yxatdan o'tish
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   const form = useForm<ArticleFormData>({
     resolver: zodResolver(articleSchema),
     defaultValues: {
@@ -163,6 +136,33 @@ export default function SubmitPage() {
   });
 
   const progress = (currentStep / steps.length) * 100;
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-pulse text-muted-foreground">Yuklanmoqda...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="container py-16 px-4 max-w-lg mx-auto text-center">
+        <Card>
+          <CardContent className="py-12">
+            <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Tizimga kiring</h2>
+            <p className="text-muted-foreground mb-6">
+              Maqola yuklash uchun ro'yxatdan o'ting yoki tizimga kiring
+            </p>
+            <Button onClick={() => navigate("/auth")} data-testid="button-login-to-submit">
+              Kirish / Ro'yxatdan o'tish
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const handleNext = async () => {
     if (currentStep === 1) {
