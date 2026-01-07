@@ -1,0 +1,132 @@
+# Ilmiy Maqolalar Nashr Qilish Platformasi - To'liq Texnik Prompt
+
+## Loyiha Maqsadi
+Ilmiy maqolalarni yuklash, ko'rib chiqish (peer review), tahrirlash va nashr qilish uchun to'liq funksional veb-platforma yaratish.
+
+## Texnologik Stack
+**Backend:**
+- Node.js + Express.js
+- PostgreSQL (asosiy ma'lumotlar bazasi)
+- JWT authentication
+- Multer (fayl yuklash)
+- Nodemailer (email xabarnomalar)
+
+**Frontend:**
+- React.js yoki Next.js
+- Tailwind CSS yoki Material-UI
+- Rich text editor (TinyMCE yoki Quill)
+- PDF viewer (react-pdf)
+
+## Asosiy Funksiyalar
+
+### 1. Foydalanuvchi Rollari
+- **Muallif**: Maqola yuklash, statusni kuzatish
+- **Reviewer**: Maqolalarni ko'rib chiqish, sharh qoldirish
+- **Tahririyat (Editor)**: Maqolalarni tasdiqlash/rad etish
+- **Admin**: Tizimni boshqarish
+
+### 2. Maqola Yuklash Jarayoni
+- Maqola metadata kiritish (sarlavha, annotatsiya, kalit so'zlar)
+- PDF/DOCX formatida fayl yuklash
+- Mualliflar ma'lumotlari
+- Kategoriya/bo'lim tanlash
+- DOI raqami avtomatik generatsiya qilish
+
+### 3. Peer Review Tizimi
+- Maqolani 2-3 ta reviewerga avtomatik tayinlash
+- Review formlari (originalligi, ilmiy qiymati, metodologiya)
+- Blind/Double-blind review rejimi
+- Review deadline tracking
+- Sharh va tavsiyalar tizimi
+
+### 4. Maqola Statuslari
+- Submitted (Yuklandi)
+- Under Review (Ko'rib chiqilmoqda)
+- Revision Required (Tuzatish kerak)
+- Accepted (Qabul qilindi)
+- Rejected (Rad etildi)
+- Published (Nashr qilindi)
+
+### 5. Qidiruv va Filtrlash
+- To'liq matnli qidiruv
+- Kategoriya bo'yicha filtrlash
+- Sana, muallif, kalit so'zlar bo'yicha qidiruv
+- Advanced search options
+
+### 6. Maqola Ko'rinishi
+- PDF viewer o'rnatilgan
+- Citation export (BibTeX, APA, MLA)
+- Download counter
+- Mualliflar profili havolalari
+- Related articles tavsiyalari
+
+### 7. Dashboard'lar
+- **Muallif Dashboard**: Mening maqolalarim, statuslar, xabarnomalar
+- **Reviewer Dashboard**: Ko'rib chiqish kerak bo'lgan maqolalar
+- **Editor Dashboard**: Barcha maqolalar, workflow boshqaruvi
+- **Admin Dashboard**: Statistika, foydalanuvchilar boshqaruvi
+
+### 8. Xabarnoma Tizimi
+- Email xabarnomalar (status o'zgarishi, yangi review)
+- In-app notifications
+- Deadline eslatmalari
+
+## Database Schema
+
+### users
+- id, email, password_hash
+- role (author/reviewer/editor/admin)
+- first_name, last_name
+- affiliation, bio
+- orcid_id
+- created_at, updated_at
+
+### articles
+- id, title, abstract
+- keywords (array)
+- category_id
+- file_path, file_size
+- doi
+- status
+- submission_date, publication_date
+- views_count, download_count
+
+### article_authors
+- article_id, user_id
+- author_order
+- corresponding_author (boolean)
+
+### reviews
+- id, article_id, reviewer_id
+- rating_originality, rating_methodology, rating_significance
+- comments, recommendation (accept/revise/reject)
+- review_date, deadline
+
+### categories
+- id, name, description
+
+## UI/UX Talablari
+- Zamonaviy, professional dizayn
+- Responsive (mobile, tablet, desktop)
+- Qoralama saqlab qolish funksiyasi
+- Progress indicators
+- Intuitive navigation
+- Accessibility (WCAG 2.1)
+
+## Qo'shimcha Xususiyatlar
+- Multi-language support (O'zbek/Rus/Ingliz)
+- Analytics dashboard
+- Export options (PDF, Excel reports)
+- Version control (maqola revisions)
+- Plagiarism checker integration (opsional)
+- Citation metrics
+
+## Security
+- JWT token authentication
+- Role-based access control (RBAC)
+- File upload validation
+- XSS va SQL injection himoyasi
+- HTTPS
+- Data encryption
+
+## API Endpoints (misollar)
