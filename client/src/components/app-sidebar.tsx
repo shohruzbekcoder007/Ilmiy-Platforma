@@ -19,7 +19,6 @@ import {
   LogOut,
   BookOpen,
   Shield,
-  LogIn,
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
@@ -112,8 +111,8 @@ export function AppSidebar() {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="p-4 border-t border-sidebar-border">
-        {isAdmin ? (
+      {isAdmin && (
+        <SidebarFooter className="p-4 border-t border-sidebar-border">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
               <Shield className="h-4 w-4" />
@@ -133,15 +132,8 @@ export function AppSidebar() {
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
-        ) : (
-          <Button asChild variant="outline" className="w-full" data-testid="button-login">
-            <Link href="/login">
-              <LogIn className="h-4 w-4 mr-2" />
-              Admin kirish
-            </Link>
-          </Button>
-        )}
-      </SidebarFooter>
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 }

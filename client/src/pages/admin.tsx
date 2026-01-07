@@ -98,7 +98,7 @@ export default function AdminPage() {
             <p className="text-muted-foreground mb-4">
               Bu sahifa faqat admin uchun mavjud
             </p>
-            <Button onClick={() => setLocation("/login")} data-testid="button-go-login">
+            <Button onClick={() => setLocation("/adminlogin")} data-testid="button-go-login">
               Admin sifatida kirish
             </Button>
           </CardContent>

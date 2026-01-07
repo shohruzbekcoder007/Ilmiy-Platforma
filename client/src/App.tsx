@@ -22,7 +22,7 @@ function Router() {
       <Route path="/browse" component={BrowsePage} />
       <Route path="/article/:id" component={ArticleDetailPage} />
       <Route path="/submit" component={SubmitPage} />
-      <Route path="/login" component={LoginPage} />
+      <Route path="/adminlogin" component={LoginPage} />
       <Route path="/admin" component={AdminPage} />
       <Route component={NotFound} />
     </Switch>
