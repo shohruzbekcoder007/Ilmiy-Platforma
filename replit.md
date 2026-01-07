@@ -1,10 +1,18 @@
-# Academic Publishing Platform
+# Ilmiy Maqolalar Nashr Qilish Platformasi
 
 ## Overview
 
-This is a full-stack academic publishing platform (Ilmiy Maqolalar Nashr Qilish Platformasi) for managing scholarly article submissions, peer reviews, and publications. The platform supports multiple user roles including authors, reviewers, editors, and administrators, with a complete workflow for article submission, review assignment, and publication management.
+This is a full-stack academic publishing platform in Uzbek language for managing scholarly article submissions, peer reviews, and publications. The platform supports multiple user roles including authors, reviewers, editors, and administrators, with a complete workflow for article submission, review assignment, and publication management.
 
 The application is built with a React frontend and Express.js backend, using PostgreSQL for data persistence and Replit Auth for authentication.
+
+## Recent Changes (January 2026)
+- Implemented multi-step article submission form (4 steps: Article Info, Authors, File Upload, Review)
+- Added server-side search and filtering for articles (title, abstract, category, sort options)
+- Seeded 8 academic categories and 4 sample published articles with Uzbek content
+- Fixed database query enrichment using Drizzle's `inArray` operator
+- Configured queryClient with returnNull on 401 to support public browsing
+- Added Material Design styling with scholarly aesthetic
 
 ## User Preferences
 
