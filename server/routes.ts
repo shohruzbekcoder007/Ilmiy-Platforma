@@ -92,10 +92,11 @@ export async function registerRoutes(
     }
   });
 
-  // Submit article (public - anyone can submit)
-  app.post("/api/articles", upload.single("file"), async (req: any, res) => {
+  // Submit article (requires authentication)
+  app.post("/api/articles", isLoggedIn, upload.single("file"), async (req: any, res) => {
     try {
-      const { title, abstract, keywords, categoryId, authors, submitterEmail } = req.body;
+      const { title, abstract, keywords, categoryId, authors } = req.body;
+      const submitterId = req.session.user?.id;
       
       const parsedKeywords = typeof keywords === "string" ? JSON.parse(keywords) : keywords;
       const parsedAuthors = typeof authors === "string" ? JSON.parse(authors) : authors;
@@ -105,7 +106,7 @@ export async function registerRoutes(
         abstract,
         keywords: parsedKeywords,
         categoryId: categoryId || null,
-        submitterId: submitterEmail || "anonymous",
+        submitterId: submitterId || "unknown",
         filePath: req.file?.path || null,
         fileName: req.file?.originalname || null,
         fileSize: req.file?.size || null,

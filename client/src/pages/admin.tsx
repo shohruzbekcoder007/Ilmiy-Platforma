@@ -4,11 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
-import { FileText, Check, X, Eye, Clock, LogOut, AlertCircle } from "lucide-react";
-import type { ArticleWithDetails, ArticleStatus } from "@shared/schema";
+import { FileText, Check, X, Eye, Clock, LogOut, AlertCircle, Users, Ban, UserCheck } from "lucide-react";
+import type { ArticleWithDetails, ArticleStatus, User } from "@shared/schema";
 
 const statusLabels: Record<ArticleStatus, string> = {
   submitted: "Yuborilgan",
@@ -34,6 +35,14 @@ interface AuthUser {
   isAdmin: boolean;
 }
 
+interface UserListItem {
+  id: string;
+  email: string | null;
+  fullName: string | null;
+  isBlocked: boolean | null;
+  createdAt: Date | null;
+}
+
 export default function AdminPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -44,6 +53,11 @@ export default function AdminPage() {
 
   const { data: articles, isLoading: articlesLoading } = useQuery<ArticleWithDetails[]>({
     queryKey: ["/api/articles/all"],
+    enabled: !!user?.isAdmin,
+  });
+
+  const { data: users, isLoading: usersLoading } = useQuery<UserListItem[]>({
+    queryKey: ["/api/admin/users"],
     enabled: !!user?.isAdmin,
   });
 
@@ -64,6 +78,27 @@ export default function AdminPage() {
       toast({
         title: "Xatolik",
         description: "Holatni yangilashda xatolik yuz berdi",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const blockUserMutation = useMutation({
+    mutationFn: async ({ id, isBlocked }: { id: string; isBlocked: boolean }) => {
+      const res = await apiRequest("PATCH", `/api/admin/users/${id}/block`, { isBlocked });
+      return res.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      toast({
+        title: "Muvaffaqiyatli",
+        description: variables.isBlocked ? "Foydalanuvchi bloklandi" : "Foydalanuvchi blokdan chiqarildi",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Xatolik",
+        description: "Foydalanuvchini bloklashda xatolik yuz berdi",
         variant: "destructive",
       });
     },
@@ -110,6 +145,8 @@ export default function AdminPage() {
   const submittedArticles = articles?.filter(a => a.status === "submitted") || [];
   const publishedArticles = articles?.filter(a => a.status === "published") || [];
   const otherArticles = articles?.filter(a => !["submitted", "published"].includes(a.status)) || [];
+  const activeUsers = users?.filter(u => !u.isBlocked) || [];
+  const blockedUsers = users?.filter(u => u.isBlocked) || [];
 
   return (
     <div className="container py-8 px-4 max-w-7xl mx-auto">
@@ -117,7 +154,7 @@ export default function AdminPage() {
         <div>
           <h1 className="font-serif text-3xl font-bold mb-2">Admin Panel</h1>
           <p className="text-muted-foreground">
-            Barcha maqolalarni boshqaring
+            Maqolalar va foydalanuvchilarni boshqaring
           </p>
         </div>
         <Button
@@ -130,7 +167,7 @@ export default function AdminPage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -154,78 +191,180 @@ export default function AdminPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Jami maqolalar
+              Foydalanuvchilar
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{articles?.length || 0}</div>
+            <div className="text-3xl font-bold">{users?.length || 0}</div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Bloklangan
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold text-destructive">{blockedUsers.length}</div>
           </CardContent>
         </Card>
       </div>
 
-      {submittedArticles.length > 0 && (
-        <div className="mb-8">
-          <h2 className="font-serif text-xl font-semibold mb-4 flex items-center gap-2">
-            <Clock className="h-5 w-5" />
-            Kutilayotgan maqolalar
-          </h2>
-          <div className="space-y-4">
-            {submittedArticles.map((article) => (
-              <ArticleRow
-                key={article.id}
-                article={article}
-                onPublish={() => updateStatusMutation.mutate({ id: article.id, status: "published" })}
-                onReject={() => updateStatusMutation.mutate({ id: article.id, status: "rejected" })}
-                isPending={updateStatusMutation.isPending}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+      <Tabs defaultValue="articles" className="w-full">
+        <TabsList className="mb-4">
+          <TabsTrigger value="articles" data-testid="tab-articles">
+            <FileText className="h-4 w-4 mr-2" />
+            Maqolalar
+          </TabsTrigger>
+          <TabsTrigger value="users" data-testid="tab-users">
+            <Users className="h-4 w-4 mr-2" />
+            Foydalanuvchilar
+          </TabsTrigger>
+        </TabsList>
 
-      {otherArticles.length > 0 && (
-        <div className="mb-8">
-          <h2 className="font-serif text-xl font-semibold mb-4">Boshqa maqolalar</h2>
-          <div className="space-y-4">
-            {otherArticles.map((article) => (
-              <ArticleRow
-                key={article.id}
-                article={article}
-                onPublish={() => updateStatusMutation.mutate({ id: article.id, status: "published" })}
-                onReject={() => updateStatusMutation.mutate({ id: article.id, status: "rejected" })}
-                isPending={updateStatusMutation.isPending}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+        <TabsContent value="articles">
+          {submittedArticles.length > 0 && (
+            <div className="mb-8">
+              <h2 className="font-serif text-xl font-semibold mb-4 flex items-center gap-2">
+                <Clock className="h-5 w-5" />
+                Kutilayotgan maqolalar
+              </h2>
+              <div className="space-y-4">
+                {submittedArticles.map((article) => (
+                  <ArticleRow
+                    key={article.id}
+                    article={article}
+                    onPublish={() => updateStatusMutation.mutate({ id: article.id, status: "published" })}
+                    onReject={() => updateStatusMutation.mutate({ id: article.id, status: "rejected" })}
+                    isPending={updateStatusMutation.isPending}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-      {publishedArticles.length > 0 && (
-        <div>
-          <h2 className="font-serif text-xl font-semibold mb-4 flex items-center gap-2">
-            <Check className="h-5 w-5" />
-            Nashr qilingan maqolalar
-          </h2>
-          <div className="space-y-4">
-            {publishedArticles.map((article) => (
-              <ArticleRow
-                key={article.id}
-                article={article}
-                showActions={false}
-                isPending={false}
-              />
-            ))}
-          </div>
-        </div>
-      )}
+          {otherArticles.length > 0 && (
+            <div className="mb-8">
+              <h2 className="font-serif text-xl font-semibold mb-4">Boshqa maqolalar</h2>
+              <div className="space-y-4">
+                {otherArticles.map((article) => (
+                  <ArticleRow
+                    key={article.id}
+                    article={article}
+                    onPublish={() => updateStatusMutation.mutate({ id: article.id, status: "published" })}
+                    onReject={() => updateStatusMutation.mutate({ id: article.id, status: "rejected" })}
+                    isPending={updateStatusMutation.isPending}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-      {articlesLoading && (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24 w-full" />
-          ))}
-        </div>
-      )}
+          {publishedArticles.length > 0 && (
+            <div>
+              <h2 className="font-serif text-xl font-semibold mb-4 flex items-center gap-2">
+                <Check className="h-5 w-5" />
+                Nashr qilingan maqolalar
+              </h2>
+              <div className="space-y-4">
+                {publishedArticles.map((article) => (
+                  <ArticleRow
+                    key={article.id}
+                    article={article}
+                    showActions={false}
+                    isPending={false}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {articlesLoading && (
+            <div className="space-y-4">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-24 w-full" />
+              ))}
+            </div>
+          )}
+
+          {!articlesLoading && articles?.length === 0 && (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-muted-foreground">Hozircha maqolalar yo'q</p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="users">
+          {usersLoading ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-16 w-full" />
+              ))}
+            </div>
+          ) : users && users.length > 0 ? (
+            <div className="space-y-4">
+              {users.map((u) => (
+                <Card key={u.id}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                          <Users className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <p className="font-medium">{u.fullName || "Ism ko'rsatilmagan"}</p>
+                          <p className="text-sm text-muted-foreground">{u.email}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {u.isBlocked && (
+                          <Badge variant="destructive">Bloklangan</Badge>
+                        )}
+                        <span className="text-xs text-muted-foreground">
+                          {u.createdAt && format(new Date(u.createdAt), "dd.MM.yyyy")}
+                        </span>
+                        {u.isBlocked ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => blockUserMutation.mutate({ id: u.id, isBlocked: false })}
+                            disabled={blockUserMutation.isPending}
+                            data-testid={`button-unblock-${u.id}`}
+                          >
+                            <UserCheck className="h-4 w-4 mr-1" />
+                            Blokdan chiqarish
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => blockUserMutation.mutate({ id: u.id, isBlocked: true })}
+                            disabled={blockUserMutation.isPending}
+                            data-testid={`button-block-${u.id}`}
+                          >
+                            <Ban className="h-4 w-4 mr-1" />
+                            Bloklash
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-muted-foreground">Hozircha foydalanuvchilar yo'q</p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

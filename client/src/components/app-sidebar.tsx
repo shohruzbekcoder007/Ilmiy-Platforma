@@ -17,14 +17,17 @@ import {
   Home,
   Upload,
   LogOut,
+  LogIn,
   BookOpen,
   Shield,
+  User,
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface AuthUser {
   id: string;
   email: string;
+  fullName: string | null;
   isAdmin: boolean;
 }
 
@@ -111,16 +114,18 @@ export function AppSidebar() {
         )}
       </SidebarContent>
 
-      {isAdmin && (
-        <SidebarFooter className="p-4 border-t border-sidebar-border">
+      <SidebarFooter className="p-4 border-t border-sidebar-border">
+        {user ? (
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
-              <Shield className="h-4 w-4" />
+              {isAdmin ? <Shield className="h-4 w-4" /> : <User className="h-4 w-4" />}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">Admin</p>
+              <p className="text-sm font-medium truncate">
+                {user.fullName || (isAdmin ? "Admin" : "Foydalanuvchi")}
+              </p>
               <p className="text-xs text-muted-foreground truncate">
-                {user?.email}
+                {user.email}
               </p>
             </div>
             <Button
@@ -132,8 +137,15 @@ export function AppSidebar() {
               <LogOut className="h-4 w-4" />
             </Button>
           </div>
-        </SidebarFooter>
-      )}
+        ) : (
+          <Button asChild variant="outline" className="w-full" data-testid="button-auth">
+            <Link href="/auth">
+              <LogIn className="h-4 w-4 mr-2" />
+              Kirish / Ro'yxatdan o'tish
+            </Link>
+          </Button>
+        )}
+      </SidebarFooter>
     </Sidebar>
   );
 }

@@ -39,6 +39,7 @@ import {
   ArrowRight
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { queryClient } from "@/lib/queryClient";
 import type { Category } from "@shared/schema";
 
@@ -68,11 +69,39 @@ export default function SubmitPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const { user, isLoading: authLoading } = useAuth();
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   const { data: categories } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
   });
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-pulse text-muted-foreground">Yuklanmoqda...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="container py-16 px-4 max-w-lg mx-auto text-center">
+        <Card>
+          <CardContent className="py-12">
+            <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Tizimga kiring</h2>
+            <p className="text-muted-foreground mb-6">
+              Maqola yuklash uchun ro'yxatdan o'ting yoki tizimga kiring
+            </p>
+            <Button onClick={() => navigate("/auth")} data-testid="button-login-to-submit">
+              Kirish / Ro'yxatdan o'tish
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const form = useForm<ArticleFormData>({
     resolver: zodResolver(articleSchema),

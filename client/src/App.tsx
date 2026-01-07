@@ -13,6 +13,7 @@ import BrowsePage from "@/pages/browse";
 import ArticleDetailPage from "@/pages/article-detail";
 import SubmitPage from "@/pages/submit";
 import LoginPage from "@/pages/login";
+import AuthPage from "@/pages/auth";
 import AdminPage from "@/pages/admin";
 
 function Router() {
@@ -22,6 +23,7 @@ function Router() {
       <Route path="/browse" component={BrowsePage} />
       <Route path="/article/:id" component={ArticleDetailPage} />
       <Route path="/submit" component={SubmitPage} />
+      <Route path="/auth" component={AuthPage} />
       <Route path="/adminlogin" component={LoginPage} />
       <Route path="/admin" component={AdminPage} />
       <Route component={NotFound} />

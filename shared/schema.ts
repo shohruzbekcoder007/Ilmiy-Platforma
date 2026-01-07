@@ -18,6 +18,21 @@ export const articleStatusEnum = pgEnum("article_status", [
 ]);
 export const reviewRecommendationEnum = pgEnum("review_recommendation", ["accept", "revise", "reject"]);
 
+// Users table for registration
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email"),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  password: text("password"),
+  fullName: text("full_name"),
+  isAdmin: boolean("is_admin").default(false),
+  isBlocked: boolean("is_blocked").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at"),
+});
+
 // Categories table
 export const categories = pgTable("categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -120,6 +135,7 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
 }));
 
 // Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true, isAdmin: true, isBlocked: true, firstName: true, lastName: true, profileImageUrl: true });
 export const insertCategorySchema = createInsertSchema(categories).omit({ id: true });
 export const insertUserProfileSchema = createInsertSchema(userProfiles).omit({ id: true });
 export const insertArticleSchema = createInsertSchema(articles).omit({ 
@@ -135,6 +151,8 @@ export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, r
 export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
 
 // Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Category = typeof categories.$inferSelect;
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type UserProfile = typeof userProfiles.$inferSelect;
