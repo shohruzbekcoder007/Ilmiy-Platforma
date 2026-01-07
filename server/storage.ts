@@ -4,6 +4,8 @@ import {
   categories, 
   reviews,
   notifications,
+  collections,
+  collectionArticles,
   type Article, 
   type InsertArticle,
   type ArticleAuthor,
@@ -16,6 +18,9 @@ import {
   type InsertNotification,
   type ArticleWithDetails,
   type ArticleStatus,
+  type Collection,
+  type InsertCollection,
+  type CollectionWithArticles,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, ilike, or, sql, inArray } from "drizzle-orm";
@@ -42,6 +47,17 @@ export interface IStorage {
 
   // Notifications
   getNotifications(userId: string): Promise<Notification[]>;
+
+  // Collections
+  getCollections(status?: string): Promise<CollectionWithArticles[]>;
+  getCollection(id: string): Promise<CollectionWithArticles | undefined>;
+  createCollection(collection: InsertCollection): Promise<Collection>;
+  updateCollection(id: string, data: Partial<Collection>): Promise<Collection | undefined>;
+  deleteCollection(id: string): Promise<void>;
+  addArticleToCollection(collectionId: string, articleId: string, position?: number): Promise<void>;
+  removeArticleFromCollection(collectionId: string, articleId: string): Promise<void>;
+  getCollectionArticles(collectionId: string): Promise<ArticleWithDetails[]>;
+  publishCollection(id: string): Promise<Collection | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -222,6 +238,135 @@ export class DatabaseStorage implements IStorage {
       .where(eq(notifications.userId, userId))
       .orderBy(desc(notifications.createdAt))
       .limit(50);
+  }
+
+  // Collections
+  async getCollections(status?: string): Promise<CollectionWithArticles[]> {
+    let collectionsList;
+    if (status && status !== "all") {
+      collectionsList = await db.select().from(collections)
+        .where(eq(collections.status, status as "draft" | "published"))
+        .orderBy(desc(collections.createdAt));
+    } else {
+      collectionsList = await db.select().from(collections)
+        .orderBy(desc(collections.createdAt));
+    }
+
+    const collectionsWithCounts = await Promise.all(
+      collectionsList.map(async (collection) => {
+        const articleLinks = await db.select().from(collectionArticles)
+          .where(eq(collectionArticles.collectionId, collection.id));
+        return {
+          ...collection,
+          articleCount: articleLinks.length,
+        };
+      })
+    );
+
+    return collectionsWithCounts;
+  }
+
+  async getCollection(id: string): Promise<CollectionWithArticles | undefined> {
+    const [collection] = await db.select().from(collections).where(eq(collections.id, id));
+    if (!collection) return undefined;
+
+    const collectionArticlesList = await this.getCollectionArticles(id);
+    return {
+      ...collection,
+      articles: collectionArticlesList,
+      articleCount: collectionArticlesList.length,
+    };
+  }
+
+  async createCollection(collection: InsertCollection): Promise<Collection> {
+    const [newCollection] = await db.insert(collections).values(collection).returning();
+    return newCollection;
+  }
+
+  async updateCollection(id: string, data: Partial<Collection>): Promise<Collection | undefined> {
+    const [updated] = await db.update(collections)
+      .set(data)
+      .where(eq(collections.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCollection(id: string): Promise<void> {
+    await db.delete(collections).where(eq(collections.id, id));
+  }
+
+  async addArticleToCollection(collectionId: string, articleId: string, position?: number): Promise<void> {
+    const existing = await db.select().from(collectionArticles)
+      .where(and(
+        eq(collectionArticles.collectionId, collectionId),
+        eq(collectionArticles.articleId, articleId)
+      ));
+    
+    if (existing.length > 0) return;
+
+    const currentArticles = await db.select().from(collectionArticles)
+      .where(eq(collectionArticles.collectionId, collectionId));
+    
+    const nextPosition = position ?? currentArticles.length + 1;
+
+    await db.insert(collectionArticles).values({
+      collectionId,
+      articleId,
+      position: nextPosition,
+    });
+  }
+
+  async removeArticleFromCollection(collectionId: string, articleId: string): Promise<void> {
+    await db.delete(collectionArticles)
+      .where(and(
+        eq(collectionArticles.collectionId, collectionId),
+        eq(collectionArticles.articleId, articleId)
+      ));
+  }
+
+  async getCollectionArticles(collectionId: string): Promise<ArticleWithDetails[]> {
+    const articleLinks = await db.select().from(collectionArticles)
+      .where(eq(collectionArticles.collectionId, collectionId))
+      .orderBy(collectionArticles.position);
+    
+    if (articleLinks.length === 0) return [];
+
+    const articleIds = articleLinks.map(link => link.articleId);
+    const articlesList = await db.select().from(articles)
+      .where(inArray(articles.id, articleIds));
+    
+    const enrichedArticles = await this.enrichArticles(articlesList);
+    
+    return articleLinks.map(link => 
+      enrichedArticles.find(a => a.id === link.articleId)!
+    ).filter(Boolean);
+  }
+
+  async publishCollection(id: string): Promise<Collection | undefined> {
+    const [updated] = await db.update(collections)
+      .set({ 
+        status: "published",
+        publicationDate: new Date(),
+      })
+      .where(eq(collections.id, id))
+      .returning();
+    
+    if (updated) {
+      const articleLinks = await db.select().from(collectionArticles)
+        .where(eq(collectionArticles.collectionId, id));
+      
+      const articleIds = articleLinks.map(link => link.articleId);
+      if (articleIds.length > 0) {
+        await db.update(articles)
+          .set({ 
+            status: "published",
+            publicationDate: new Date(),
+          })
+          .where(inArray(articles.id, articleIds));
+      }
+    }
+
+    return updated;
   }
 }
 

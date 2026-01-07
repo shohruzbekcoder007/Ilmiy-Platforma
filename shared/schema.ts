@@ -17,6 +17,7 @@ export const articleStatusEnum = pgEnum("article_status", [
   "published"
 ]);
 export const reviewRecommendationEnum = pgEnum("review_recommendation", ["accept", "revise", "reject"]);
+export const collectionStatusEnum = pgEnum("collection_status", ["draft", "published"]);
 
 // Users table for registration
 export const users = pgTable("users", {
@@ -106,6 +107,27 @@ export const notifications = pgTable("notifications", {
   articleId: varchar("article_id").references(() => articles.id),
 });
 
+// Collections table (journal issues/volumes)
+export const collections = pgTable("collections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  description: text("description"),
+  coverImage: text("cover_image"),
+  volume: integer("volume"),
+  issue: integer("issue"),
+  status: collectionStatusEnum("status").notNull().default("draft"),
+  publicationDate: timestamp("publication_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Collection articles (many-to-many)
+export const collectionArticles = pgTable("collection_articles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  collectionId: varchar("collection_id").notNull().references(() => collections.id, { onDelete: "cascade" }),
+  articleId: varchar("article_id").notNull().references(() => articles.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(1),
+});
+
 // Relations
 export const categoriesRelations = relations(categories, ({ many }) => ({
   articles: many(articles),
@@ -134,6 +156,21 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
   }),
 }));
 
+export const collectionsRelations = relations(collections, ({ many }) => ({
+  collectionArticles: many(collectionArticles),
+}));
+
+export const collectionArticlesRelations = relations(collectionArticles, ({ one }) => ({
+  collection: one(collections, {
+    fields: [collectionArticles.collectionId],
+    references: [collections.id],
+  }),
+  article: one(articles, {
+    fields: [collectionArticles.articleId],
+    references: [articles.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true, isAdmin: true, isBlocked: true, firstName: true, lastName: true, profileImageUrl: true });
 export const insertCategorySchema = createInsertSchema(categories).omit({ id: true });
@@ -149,6 +186,8 @@ export const insertArticleSchema = createInsertSchema(articles).omit({
 export const insertArticleAuthorSchema = createInsertSchema(articleAuthors).omit({ id: true });
 export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, reviewDate: true });
 export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
+export const insertCollectionSchema = createInsertSchema(collections).omit({ id: true, createdAt: true });
+export const insertCollectionArticleSchema = createInsertSchema(collectionArticles).omit({ id: true });
 
 // Types
 export type User = typeof users.$inferSelect;
@@ -165,12 +204,21 @@ export type Review = typeof reviews.$inferSelect;
 export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type Collection = typeof collections.$inferSelect;
+export type InsertCollection = z.infer<typeof insertCollectionSchema>;
+export type CollectionArticle = typeof collectionArticles.$inferSelect;
+export type InsertCollectionArticle = z.infer<typeof insertCollectionArticleSchema>;
 
 // Extended types for frontend
 export type ArticleWithDetails = Article & {
   category?: Category | null;
   authors?: ArticleAuthor[];
   reviews?: Review[];
+};
+
+export type CollectionWithArticles = Collection & {
+  articles?: ArticleWithDetails[];
+  articleCount?: number;
 };
 
 export type UserRole = "author" | "reviewer" | "editor" | "admin";
