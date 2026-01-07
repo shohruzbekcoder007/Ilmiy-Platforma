@@ -12,9 +12,8 @@ import LandingPage from "@/pages/landing";
 import BrowsePage from "@/pages/browse";
 import ArticleDetailPage from "@/pages/article-detail";
 import SubmitPage from "@/pages/submit";
-import DashboardPage from "@/pages/dashboard";
-import ReviewsPage from "@/pages/reviews";
-import EditorPage from "@/pages/editor";
+import LoginPage from "@/pages/login";
+import AdminPage from "@/pages/admin";
 
 function Router() {
   return (
@@ -23,9 +22,8 @@ function Router() {
       <Route path="/browse" component={BrowsePage} />
       <Route path="/article/:id" component={ArticleDetailPage} />
       <Route path="/submit" component={SubmitPage} />
-      <Route path="/dashboard" component={DashboardPage} />
-      <Route path="/reviews" component={ReviewsPage} />
-      <Route path="/editor" component={EditorPage} />
+      <Route path="/login" component={LoginPage} />
+      <Route path="/admin" component={AdminPage} />
       <Route component={NotFound} />
     </Switch>
   );

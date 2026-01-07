@@ -38,9 +38,8 @@ import {
   ArrowLeft,
   ArrowRight
 } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 import type { Category } from "@shared/schema";
 
 const articleSchema = z.object({
@@ -68,7 +67,6 @@ const steps = [
 export default function SubmitPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [, navigate] = useLocation();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
@@ -121,10 +119,10 @@ export default function SubmitPage() {
     onSuccess: () => {
       toast({
         title: "Muvaffaqiyatli",
-        description: "Maqolangiz muvaffaqiyatli yuborildi!",
+        description: "Maqolangiz muvaffaqiyatli yuborildi! Admin tekshiruvidan so'ng nashr qilinadi.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
-      navigate("/dashboard");
+      navigate("/browse");
     },
     onError: (error) => {
       toast({
@@ -134,33 +132,6 @@ export default function SubmitPage() {
       });
     },
   });
-
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">Yuklanmoqda...</div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <div className="container py-16 px-4 max-w-lg mx-auto text-center">
-        <Card>
-          <CardContent className="py-12">
-            <FileText className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Tizimga kiring</h2>
-            <p className="text-muted-foreground mb-6">
-              Maqola yuklash uchun tizimga kirishingiz kerak
-            </p>
-            <Button asChild data-testid="button-login-to-submit">
-              <a href="/api/login">Tizimga kirish</a>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   const progress = (currentStep / steps.length) * 100;
 
