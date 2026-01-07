@@ -15,12 +15,14 @@ import SubmitPage from "@/pages/submit";
 import LoginPage from "@/pages/login";
 import AuthPage from "@/pages/auth";
 import AdminPage from "@/pages/admin";
+import CollectionDetailPage from "@/pages/collection-detail";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={LandingPage} />
       <Route path="/browse" component={BrowsePage} />
+      <Route path="/collection/:id" component={CollectionDetailPage} />
       <Route path="/article/:id" component={ArticleDetailPage} />
       <Route path="/submit" component={SubmitPage} />
       <Route path="/auth" component={AuthPage} />
